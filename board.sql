@@ -28,3 +28,14 @@ CREATE TABLE comments (
   FOREIGN KEY (post_id) REFERENCES posts(id),  /* 외래키: post_id는 posts테이블의 id를 참조 */
   FOREIGN KEY (author_id) REFERENCES users(id) /* 외래키: author_id는 users 테이블의 id를 참조 */
 );
+
+/* 첨부파일 테이블: 어느 글에 붙은 파일인지 + 원본 이름, 저장 경로, 크기 */
+CREATE TABLE attachments (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  post_id INT NOT NULL,
+  original_name VARCHAR(255) NOT NULL,  /* 원본 파일 이름 */
+  stored_path VARCHAR(500) NOT NULL,    /* 서버에 저장된 경로 */
+  size_bytes BIGINT,                    /* 파일 크기 */
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (post_id) REFERENCES posts(id)
+);

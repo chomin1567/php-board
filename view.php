@@ -1,5 +1,12 @@
 <?php
-require 'db.php'; /* DB 연결 */
+session_start();
+require 'db.php'; /*DB 연결*/
+
+/* 로그인 안 했으면 로그인 페이지로 이동 */
+if (!isset($_SESSION['user_id'])) {
+    header('Location: login.php');
+    exit;
+}
 
 /* URL에서 게시글 id 가져옴 */
 $id = $_GET['id'];
@@ -13,6 +20,11 @@ $post = $stmt->fetch();
 $stmt2 = $pdo->prepare("SELECT comments.*, users.username FROM comments JOIN users ON comments.author_id = users.id WHERE comments.post_id = ? ORDER BY comments.created_at ASC");
 $stmt2->execute([$id]);
 $comments = $stmt2->fetchAll();
+
+/* 첨부파일 목록 가져오기 */
+$stmt3 = $pdo->prepare("SELECT * FROM attachments WHERE post_id = ?");
+$stmt3->execute([$id]);
+$attachments = $stmt3->fetchAll();
 ?>
 
 <!DOCTYPE html>
@@ -31,11 +43,20 @@ $comments = $stmt2->fetchAll();
   <a href="delete.php?id=<?= $id ?>">삭제</a>
   <a href="index.php">목록으로</a>
 
+  <?php if ($attachments): ?>
+  <h2>첨부파일</h2>
+  <?php foreach ($attachments as $file): ?>
+  <p><a href="download.php?id=<?= $file['id'] ?>"><?= htmlspecialchars($file['original_name']) ?></a></p>
+  <?php endforeach; ?>
+  <?php endif; ?>
+
   <h2>댓글</h2>
   <?php foreach ($comments as $comment): ?>
   <p><?= htmlspecialchars($comment['username']) ?>: <?= htmlspecialchars($comment['content']) ?>
-    <a href="edit_comment.php?id=<?= $comment['id'] ?>&post_id=<?= $id ?>">수정</a>
-    <a href="delete_comment.php?id=<?= $comment['id'] ?>&post_id=<?= $id ?>">삭제</a>
+  <?php if ($_SESSION['user_id'] == $comment['author_id']): ?>
+  <a href="edit_comment.php?id=<?= $comment['id'] ?>&post_id=<?= $id ?>">수정</a>
+  <a href="delete_comment.php?id=<?= $comment['id'] ?>&post_id=<?= $id ?>" onclick="return confirm('정말 삭제하시겠습니까?')">삭제</a>
+  <?php endif; ?>
   </p>
   <?php endforeach; ?>
 
